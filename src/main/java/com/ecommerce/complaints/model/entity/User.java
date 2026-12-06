@@ -33,9 +33,11 @@ public class User implements Serializable, UserDetails {
 
     private String password;
 
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     private UserRole role = UserRole.CUSTOMER;
 
+    @Builder.Default
     @Column(name = "is_active")
     private boolean active = true;
 

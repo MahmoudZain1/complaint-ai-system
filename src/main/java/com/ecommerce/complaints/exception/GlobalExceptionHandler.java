@@ -42,8 +42,9 @@ public class GlobalExceptionHandler {
                 .getFieldErrors().stream()
                 .anyMatch(error -> "email".equals(error.getField()));
         ErrorVTO error = ErrorVTO.builder()
-        .error(isEmailError ? INVALID_EMAIL.name() : "VALIDATION_ERROR").code(INVALID_EMAIL.getCode())
-        .message("Validation failed")
+                .error(isEmailError ? INVALID_EMAIL.name() : "VALIDATION_ERROR")
+                .code(isEmailError ? INVALID_EMAIL.getCode() : "VALIDATION_ERROR")
+                .message("Validation failed")
         .timestamp(LocalDateTime.now())
         .path(request.getDescription(false).replace("uri=", ""))
                 .details(validationErrors)

@@ -1,6 +1,0 @@
-Sentiment analysis (POSITIVE/NEUTRAL/NEGATIVE):
-
-Text: {text}
-
-JSON only:
-{{"sentiment": "X", "score": 0.0, "reason": "brief"}}

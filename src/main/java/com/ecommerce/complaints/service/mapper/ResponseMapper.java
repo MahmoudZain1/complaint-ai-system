@@ -4,6 +4,7 @@ import com.ecommerce.complaints.model.entity.ComplaintResponse;
 import com.ecommerce.complaints.model.generate.ResponseReviewVTO;
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 import org.mapstruct.ReportingPolicy;
 
@@ -13,24 +14,11 @@ import org.mapstruct.ReportingPolicy;
         nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
         unmappedTargetPolicy = ReportingPolicy.IGNORE
 )
-public interface ResponseMapper {
+public abstract class ResponseMapper {
 
-     default ResponseReviewVTO toReviewVTO(ComplaintResponse response) {
-        if (response == null) {
-            return null;
-        }
-        return ResponseReviewVTO.builder()
-                .id(response.getId())
-                .complaintId(response.getComplaint().getId())
-                .complaintSubject(response.getComplaint().getSubject())
-                .customerName(response.getComplaint().getCustomerName())
-                .generatedResponse(response.getGeneratedResponse())
-                .tone(response.getTone())
-                .confidenceScore(response.getConfidenceScore())
-                .generatedAt(response.getGeneratedAt())
-                .status(response.getStatus())
-                .priority(response.getComplaint().getPriority() != null ?
-                        response.getComplaint().getPriority().name() : null)
-                .build();
-    }
+    @Mapping(target = "complaintId", source = "complaint.id")
+    @Mapping(target = "complaintSubject", source = "complaint.subject")
+    @Mapping(target = "customerName", source = "complaint.customerName")
+    @Mapping(target = "priority", source = "complaint.priority")
+    public abstract ResponseReviewVTO toReviewVTO(ComplaintResponse response);
 }

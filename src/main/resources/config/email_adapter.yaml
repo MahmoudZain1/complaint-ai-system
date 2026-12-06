@@ -1,7 +1,22 @@
-messaging:
-  email:
+spring:
+  mail:
     host: smtp.gmail.com
     port: 587
-    username: zainmahmoud619@gmail.com
+    username: ${EMAIL_USERNAME:zainmahmoud619@gmail.com}
+    password: ${EMAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+messaging:
+  email:
+    username: ${EMAIL_USERNAME:zainmahmoud619@gmail.com}
     companyName: TechMart
-    password: ${EMAIL_PASWORD}
+    baseUrl: ${APP_BASE_URL:http://localhost:9090}

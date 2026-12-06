@@ -1,6 +1,0 @@
-Urgency level (LOW/MEDIUM/HIGH/URGENT):
-
-Complaint: {description}
-
-JSON only:
-{{"priority": "X", "urgencyScore": 0.0, "reason": "brief"}}

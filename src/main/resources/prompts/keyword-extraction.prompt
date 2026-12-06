@@ -1,4 +1,0 @@
-Extract top 5 keywords from: {description}
-
-JSON only:
-{{"keywords": ["k1", "k2", "k3", "k4", "k5"]}}

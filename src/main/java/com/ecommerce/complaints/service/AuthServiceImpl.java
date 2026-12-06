@@ -10,7 +10,7 @@ import com.ecommerce.complaints.model.generate.RegisterRequest;
 import com.ecommerce.complaints.repository.api.UserRepository;
 import com.ecommerce.complaints.service.api.AuthService;
 import com.ecommerce.complaints.service.jwt.JwtService;
-import com.ecommerce.complaints.service.mapper.UserMapper;
+import com.ecommerce.complaints.service.mapper.ComplaintMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -25,7 +25,7 @@ import static com.ecommerce.complaints.model.error.UserErrors.*;
 public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
-    private final UserMapper userMapper;
+    private final ComplaintMapper complaintMapper;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
@@ -36,7 +36,7 @@ public class AuthServiceImpl implements AuthService {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new BusinessException(USER_ALREADY_EXISTS, request.getEmail());
         }
-        User user = userMapper.toEntity(request);
+        User user = complaintMapper.toEntity(request);
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setRole(UserRole.CUSTOMER);
         userRepository.save(user);

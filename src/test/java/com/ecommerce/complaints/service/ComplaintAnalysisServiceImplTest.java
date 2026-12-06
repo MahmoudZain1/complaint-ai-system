@@ -7,11 +7,9 @@ import com.ecommerce.complaints.model.entity.User;
 import com.ecommerce.complaints.model.error.ComplaintErrors;
 import com.ecommerce.complaints.model.generate.ComplaintAnalysisVTO;
 import com.ecommerce.complaints.repository.api.ComplaintRepository;
-import com.ecommerce.complaints.service.formatter.AnalysisFormatter;
-import com.ecommerce.complaints.service.rag.PromptBuilderService;
+import com.ecommerce.complaints.service.config.PromptAdapterConfig;
 import com.ecommerce.complaints.service.rag.RAGContextService;
 import lombok.SneakyThrows;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,10 +17,15 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.core.io.ByteArrayResource;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
@@ -35,8 +38,8 @@ import static org.mockito.Mockito.*;
 public class ComplaintAnalysisServiceImplTest {
 
     @Mock private ComplaintRepository complaintRepository;
-    @Mock private PromptBuilderService promptBuilderService;
-    @Mock private AnalysisFormatter analysisFormatter;
+    @Mock private PromptAdapterConfig promptAdapterConfig;
+    @Spy private JsonMapper jsonMapper = JsonMapper.builder().build();
     @Mock private RAGContextService ragContextService;
     @Mock private ChatClient chatClient;
 
@@ -54,16 +57,15 @@ public class ComplaintAnalysisServiceImplTest {
 
         when(complaintRepository.findById(existingComplaint.getId())).thenReturn(Optional.of(existingComplaint));
         when(ragContextService.getPolicyContextForResponse(anyString())).thenReturn("Some policy context");
-        when(promptBuilderService.buildAnalysisPrompt(any(), any(), any(), any())).thenReturn("A complete fake prompt");
 
         ChatClient.ChatClientRequestSpec requestSpecMock = mock(ChatClient.ChatClientRequestSpec.class);
         ChatClient.CallResponseSpec callResponseSpecMock = mock(ChatClient.CallResponseSpec.class);
 
         when(chatClient.prompt()).thenReturn(requestSpecMock);
-        when(requestSpecMock.user(anyString())).thenReturn(requestSpecMock);
+        when(requestSpecMock.system(nullable(org.springframework.core.io.Resource.class))).thenReturn(requestSpecMock);
+        when(requestSpecMock.user(any(Consumer.class))).thenReturn(requestSpecMock);
         when(requestSpecMock.call()).thenReturn(callResponseSpecMock);
         when(callResponseSpecMock.entity(ComplaintAnalysisVTO.class)).thenReturn(fakeAnalysis);
-        when(analysisFormatter.formatAnalysis(any(ComplaintAnalysisVTO.class))).thenReturn("Formatted analysis text");
         complaintAnalysisService.processAiAnalysis(existingComplaint.getId(), "some content");
 
         verify(complaintRepository).update(complaintCaptor.capture());
@@ -72,11 +74,7 @@ public class ComplaintAnalysisServiceImplTest {
         assertThat(updatedComplaint.getCategory()).isEqualTo(fakeAnalysis.getCategory());
         assertThat(updatedComplaint.getPriority()).isEqualTo(fakeAnalysis.getPriority());
         assertThat(updatedComplaint.getSentiment()).isEqualTo(fakeAnalysis.getSentiment());
-        assertThat(updatedComplaint.getAiAnalysis()).isEqualTo("Formatted analysis text");
-
-
-        verify(promptBuilderService).buildAnalysisPrompt(eq(existingComplaint.getSubject()),
-                eq(existingComplaint.getDescription()), anyString(), anyString());
+        assertThat(updatedComplaint.getAiAnalysis()).contains(fakeAnalysis.getCategory().name());
     }
 
     @Test
@@ -86,7 +84,6 @@ public class ComplaintAnalysisServiceImplTest {
 
         when(complaintRepository.findById(existingComplaint.getId())).thenReturn(Optional.of(existingComplaint));
         when(ragContextService.getPolicyContextForResponse(anyString())).thenReturn("Some policy context");
-        when(promptBuilderService.buildAnalysisPrompt(any(), any(), any(), any())).thenReturn("A complete fake prompt");
         when(chatClient.prompt()).thenThrow(new RuntimeException("Simulated API failure"));
         assertThatThrownBy(() -> {
             complaintAnalysisService.processAiAnalysis(existingComplaint.getId(), "some content");

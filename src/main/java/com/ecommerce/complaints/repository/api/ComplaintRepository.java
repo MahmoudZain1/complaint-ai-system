@@ -7,6 +7,7 @@ import com.ecommerce.complaints.model.enums.Priority;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface ComplaintRepository {
@@ -16,6 +17,6 @@ public interface ComplaintRepository {
     Optional<Complaint> findById(Long id);
     void delete (Long id);
     long count();
-    Page<Complaint> findAll(ComplaintStatus status, ComplaintCategory category,
-                            Priority priority, Pageable pageable);
+    Page<Complaint> findAll(ComplaintStatus status, ComplaintCategory category, Priority priority, Pageable pageable);
+    List<Complaint> findRecentByCustomerIdExcluding(Long customerId, Long excludeComplaintId);
 }

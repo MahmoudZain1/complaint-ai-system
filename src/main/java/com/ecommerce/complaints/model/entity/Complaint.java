@@ -70,4 +70,5 @@ public class Complaint  implements Serializable {
     @JoinColumn(name = "customer_id")
     private User customer;
 
+
 }

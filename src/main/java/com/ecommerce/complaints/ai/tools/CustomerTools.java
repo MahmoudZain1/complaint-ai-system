@@ -1,30 +1,25 @@
 package com.ecommerce.complaints.ai.tools;
 
-import com.ecommerce.complaints.model.entity.Complaint;
-import com.ecommerce.complaints.model.entity.User;
-import com.ecommerce.complaints.repository.api.ComplaintRepository;
+import com.ecommerce.complaints.model.generate.ComplaintVTO;
+import com.ecommerce.complaints.service.api.ComplaintService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
 
-import java.util.Optional;
+import java.util.List;
 
 @Component
 @RequiredArgsConstructor
 public class CustomerTools {
 
+    private final ComplaintService complaintService;
 
-    private final ComplaintRepository complaintRepository;
-
-
-    @Tool(name = "getCustomerName", description = "Get customer name from complaint by ID")
-    public String getCustomerName(@ToolParam(description = "Complaint ID") Long complaintId) {
-        return complaintRepository.findById(complaintId)
-                .map(Complaint::getCustomer)
-                .map(User::getName)
-                .orElse("Dear Customer");
+    @Tool(
+            name = "getCustomerComplaintHistory",
+            description = "Get recent previous complaints for the same customer to check for repeat issues"
+    )
+    public List<ComplaintVTO> getCustomerComplaintHistory(@ToolParam(description = "Current complaint ID") Long complaintId) {
+        return complaintService.getCustomerComplaintHistory(complaintId);
     }
-
 }
