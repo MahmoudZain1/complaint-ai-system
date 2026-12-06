@@ -14,7 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import static com.ecommerce.complaints.messaging.event.ComplaintEvent.COMPLAINT_CREATED;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
@@ -42,7 +42,7 @@ public class ComplaintIntegrationTest {
     private RestClient complaintClient;
     private RestClient authClient;
 
-    @MockBean
+    @MockitoBean
     private RabbitMQEventPublisher eventPublisher;
 
     @Autowired

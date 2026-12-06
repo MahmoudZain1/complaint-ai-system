@@ -1,24 +1,21 @@
 package com.ecommerce.complaints.ai.advisor;
 
-
-import org.springframework.ai.chat.client.advisor.api.AdvisedRequest;
-import org.springframework.ai.chat.client.advisor.api.AdvisedResponse;
-import org.springframework.ai.chat.client.advisor.api.CallAroundAdvisor;
-import org.springframework.ai.chat.client.advisor.api.CallAroundAdvisorChain;
+import org.springframework.ai.chat.client.ChatClientRequest;
+import org.springframework.ai.chat.client.ChatClientResponse;
+import org.springframework.ai.chat.client.advisor.api.CallAdvisor;
+import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
-
 import org.springframework.core.Ordered;
-import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-@Component
-public class SensitiveWordsAdvisor implements CallAroundAdvisor, Ordered {
+public class SensitiveWordsAdvisor implements CallAdvisor {
 
     private final Set<String> sensitiveWords;
     private final String rejectionMessage;
@@ -31,8 +28,9 @@ public class SensitiveWordsAdvisor implements CallAroundAdvisor, Ordered {
     }
 
     @Override
-    public AdvisedResponse aroundCall(AdvisedRequest advisedRequest, CallAroundAdvisorChain chain) {
-        String userText = advisedRequest.userText();
+    public ChatClientResponse adviseCall(ChatClientRequest chatClientRequest, CallAdvisorChain chain) {
+        UserMessage userMessage = chatClientRequest.prompt().getUserMessage();
+        String userText = userMessage != null ? userMessage.getText() : null;
         if (userText != null) {
             String lowerCaseUserText = userText.toLowerCase();
             boolean containsSensitiveWord = sensitiveWords.stream()
@@ -42,11 +40,15 @@ public class SensitiveWordsAdvisor implements CallAroundAdvisor, Ordered {
                 ChatResponse chatResponse = new ChatResponse(
                         List.of(new Generation(new AssistantMessage(rejectionMessage)))
                 );
-                return new AdvisedResponse(chatResponse, Map.of());
+                return ChatClientResponse.builder()
+                        .chatResponse(chatResponse)
+                        .context(Map.of())
+                        .build();
             }
         }
-        return chain.nextAroundCall(advisedRequest);
+        return chain.nextCall(chatClientRequest);
     }
+
     @Override
     public String getName() {
         return "SensitiveWordsAdvisor";
@@ -56,6 +58,4 @@ public class SensitiveWordsAdvisor implements CallAroundAdvisor, Ordered {
     public int getOrder() {
         return Ordered.HIGHEST_PRECEDENCE;
     }
-
-
 }

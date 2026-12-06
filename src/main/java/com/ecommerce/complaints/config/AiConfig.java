@@ -80,7 +80,7 @@ public class AiConfig {
         return chatClientBuilder
                 .defaultAdvisors(
                         sensitiveWordsAdvisor,
-                        new QuestionAnswerAdvisor(vectorStore))
+                        QuestionAnswerAdvisor.builder(vectorStore).build())
                 .defaultTools(customerTools)
                 .build();
     }
