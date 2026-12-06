@@ -2,7 +2,7 @@ package com.ecommerce.complaints.integration;
 
 import com.ecommerce.complaints.common.TestAuthUtils;
 import com.ecommerce.complaints.common.TestDataFactory;
-import com.ecommerce.complaints.messaging.api.RabbitMQEventPublisher;
+import com.ecommerce.complaints.ai.workflow.ComplaintWorkflowService;
 import com.ecommerce.complaints.model.generate.AuthResponse;
 import com.ecommerce.complaints.model.generate.ComplaintCreateDTO;
 import com.ecommerce.complaints.model.generate.ComplaintVTO;
@@ -16,9 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-import static com.ecommerce.complaints.messaging.event.ComplaintEvent.COMPLAINT_CREATED;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.eq;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -43,7 +41,7 @@ public class ComplaintIntegrationTest {
     private RestClient authClient;
 
     @MockitoBean
-    private RabbitMQEventPublisher eventPublisher;
+    private ComplaintWorkflowService complaintWorkflowService;
 
     @Autowired
     private ComplaintRepository complaintRepository;
@@ -81,7 +79,7 @@ public class ComplaintIntegrationTest {
         assertThat(responseVTO.getId()).isPositive();
         assertThat(responseVTO.getSubject()).isEqualTo("Product arrived damaged");
         assertThat(complaintRepository.count()).isEqualTo(1);
-        verify(eventPublisher).publishEvent(eq(COMPLAINT_CREATED), any());
+        verify(complaintWorkflowService).startWorkflow(responseVTO.getId());
     }
 
     @Sql(scripts = "classpath:sql/clear-complaint.sql", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)

@@ -9,10 +9,8 @@ import com.ecommerce.complaints.model.error.ComplaintErrors;
 import com.ecommerce.complaints.model.generate.ComplaintResponseVTO;
 import com.ecommerce.complaints.repository.api.ComplaintRepository;
 import com.ecommerce.complaints.repository.api.ComplaintResponseRepository;
-import com.ecommerce.complaints.service.api.ComplaintResponseService;
-import com.ecommerce.complaints.service.api.ComplaintService;
+import com.ecommerce.complaints.service.config.PromptAdapterConfig;
 import com.ecommerce.complaints.service.mapper.ComplaintMapper;
-import com.ecommerce.complaints.service.rag.PromptBuilderService;
 import com.ecommerce.complaints.service.rag.RAGContextService;
 import lombok.SneakyThrows;
 import org.junit.jupiter.api.DisplayName;
@@ -26,6 +24,7 @@ import org.springframework.ai.chat.client.ChatClient;
 
 import java.util.Collections;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
@@ -39,9 +38,8 @@ public class ComplaintResponseServiceImplTest {
     @Mock private ComplaintRepository complaintRepository;
     @Mock private ChatClient chatClient;
     @Mock private ComplaintMapper complaintMapper;
-    @Mock private PromptBuilderService promptBuilderService;
+    @Mock private PromptAdapterConfig promptAdapterConfig;
     @Mock private RAGContextService ragContextService;
-    @Mock private ResponseApprovalService responseApprovalService;
 
     @InjectMocks
     private ComplaintResponseServiceImpl complaintResponseService;
@@ -72,19 +70,18 @@ public class ComplaintResponseServiceImplTest {
 
         when(ragContextService.retrievePolicyContext(any())).thenReturn(Collections.emptyList());
         when(ragContextService.retrieveSimilarComplaints(any())).thenReturn(Collections.emptyList());
-        when(promptBuilderService.buildResponsePrompt(any(), any(), any(), any(), any(), any())).thenReturn("F Prompt");
 
         ChatClient.ChatClientRequestSpec requestSpecMock = mock(ChatClient.ChatClientRequestSpec.class);
         ChatClient.CallResponseSpec callResponseSpecMock = mock(ChatClient.CallResponseSpec.class);
         when(chatClient.prompt()).thenReturn(requestSpecMock);
-        when(requestSpecMock.user(anyString())).thenReturn(requestSpecMock);
+        when(requestSpecMock.system(nullable(org.springframework.core.io.Resource.class))).thenReturn(requestSpecMock);
+        when(requestSpecMock.user(any(Consumer.class))).thenReturn(requestSpecMock);
         when(requestSpecMock.call()).thenReturn(callResponseSpecMock);
         when(callResponseSpecMock.entity(ComplaintResponseVTO.class)).thenReturn(fakeResponseVTO);
 
         when(complaintMapper.toEntity(fakeResponseVTO)).thenReturn(responseEntity);
         when(complaintResponseRepository.save(responseEntity)).thenReturn(responseEntity);
-
-        doNothing().when(responseApprovalService).processGeneratedResponse(any());
+        when(complaintMapper.toVTO(responseEntity)).thenReturn(fakeResponseVTO);
 
         ComplaintResponseVTO actualResponse = complaintResponseService.generateResponse(COMPLAINT_ID);
 
@@ -95,8 +92,6 @@ public class ComplaintResponseServiceImplTest {
         assertThat(savedEntity.getComplaint()).isEqualTo(sampleComplaint);
         assertThat(savedEntity.getStatus()).isEqualTo(ResponseStatus.PENDING_APPROVAL);
         assertThat(savedEntity.getGeneratedAt()).isNotNull();
-
-        verify(responseApprovalService).processGeneratedResponse(savedEntity);
 
         assertThat(actualResponse).isEqualTo(fakeResponseVTO);
 
@@ -122,7 +117,6 @@ public class ComplaintResponseServiceImplTest {
         when(complaintResponseRepository.existsByComplaintId(COMPLAINT_ID)).thenReturn(false);
         when(ragContextService.retrievePolicyContext(any())).thenReturn(Collections.emptyList());
         when(ragContextService.retrieveSimilarComplaints(any())).thenReturn(Collections.emptyList());
-        when(promptBuilderService.buildResponsePrompt(any(), any(), any(), any(), any(), any())).thenReturn("F Prompt");
 
         when(chatClient.prompt()).thenThrow(new RuntimeException("Simulated API failure"));
 

@@ -354,6 +354,7 @@ public class AuthIntegrationTest {
                 .email(userEmail)
                 .password(passwordEncoder.encode(rawPassword))
                 .role(UserRole.CUSTOMER)
+                .active(false)
                 .build();
         userRepository.save(user);
 

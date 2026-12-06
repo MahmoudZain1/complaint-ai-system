@@ -1,5 +1,6 @@
 package com.ecommerce.complaints.controller;
 
+import com.ecommerce.complaints.ai.workflow.ComplaintWorkflowService;
 import com.ecommerce.complaints.controller.api.ResponseApprovalApi;
 import com.ecommerce.complaints.model.generate.GetPendingCount200Response;
 import com.ecommerce.complaints.model.generate.ResponseApprovalDTO;
@@ -10,13 +11,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor
 public class ResponseApprovalApiImpl implements ResponseApprovalApi {
 
     private final ResponseApprovalService approvalService;
+    private final ComplaintWorkflowService complaintWorkflowService;
 
     @Override
     public ResponseEntity<List<ResponseReviewVTO>> getPendingApprovals() {
@@ -34,7 +35,7 @@ public class ResponseApprovalApiImpl implements ResponseApprovalApi {
 
     @Override
     public ResponseEntity<ResponseReviewVTO> reviewResponse(ResponseApprovalDTO responseApprovalDTO) {
-        ResponseReviewVTO reviewed = approvalService.reviewResponse(responseApprovalDTO);
+        ResponseReviewVTO reviewed = complaintWorkflowService.submitReview(responseApprovalDTO);
         return ResponseEntity.ok(reviewed);
     }
 }

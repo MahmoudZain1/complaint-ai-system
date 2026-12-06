@@ -1,7 +1,0 @@
-Classify this e-commerce complaint into ONE category:
-PRODUCT | SHIPPING | PAYMENT | REFUND | OTHER
-
-Complaint: {description}
-
-JSON only:
-{{"category": "X", "confidence": 0.0, "reasoning": "why"}}

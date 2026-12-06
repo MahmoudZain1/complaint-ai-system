@@ -12,7 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -24,16 +24,14 @@ public class ComplaintRepositoryImpl implements ComplaintRepository {
 
     @Override
     public Complaint save(Complaint complaint) {
-        complaint.setCreatedAt(LocalDateTime.now());
-        complaint.setUpdatedAt(LocalDateTime.now());
-        complaint.setStatus(ComplaintStatus.NEW);
+        if (complaint.getStatus() == null) {
+            complaint.setStatus(ComplaintStatus.NEW);
+        }
         return jpaRepository.save(complaint);
     }
 
     @Override
     public Complaint update(Complaint complaint) {
-        complaint.setStatus(ComplaintStatus.IN_PROGRESS);
-        complaint.setUpdatedAt(LocalDateTime.now());
         return jpaRepository.save(complaint);
     }
 
@@ -51,6 +49,11 @@ public class ComplaintRepositoryImpl implements ComplaintRepository {
     public Page<Complaint> findAll(ComplaintStatus status, ComplaintCategory category,
                                    Priority priority, Pageable pageable) {
         Specification<Complaint> spec = ComplaintSpecs.filtered(status, category, priority);
-        return jpaRepository.findAll(spec , pageable);
+        return jpaRepository.findAll(spec, pageable);
+    }
+
+    @Override
+    public List<Complaint> findRecentByCustomerIdExcluding(Long customerId, Long excludeComplaintId) {
+        return jpaRepository.findTop5ByCustomerIdAndIdNotOrderByCreatedAtDesc(customerId, excludeComplaintId);
     }
 }

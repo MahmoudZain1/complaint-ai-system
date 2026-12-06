@@ -1,10 +1,8 @@
 package com.ecommerce.complaints.service.mapper;
 
-import com.ecommerce.complaints.messaging.event.ComplaintAiAnalysiEvent;
-import com.ecommerce.complaints.messaging.event.ComplaintEventData;
 import com.ecommerce.complaints.model.entity.Complaint;
-
 import com.ecommerce.complaints.model.entity.ComplaintResponse;
+import com.ecommerce.complaints.model.entity.User;
 import com.ecommerce.complaints.model.generate.*;
 import org.mapstruct.*;
 import org.springframework.data.domain.Page;
@@ -21,8 +19,7 @@ public abstract class ComplaintMapper {
     @Mapping(target = "status", constant = "NEW")
     @Mapping(target = "priority", constant = "MEDIUM")
     @Mapping(target = "sentiment", constant = "NEUTRAL")
-    public abstract  Complaint toEntity(ComplaintCreateDTO dto);
-
+    public abstract Complaint toEntity(ComplaintCreateDTO dto);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "complaint", ignore = true)
@@ -36,20 +33,15 @@ public abstract class ComplaintMapper {
     @Mapping(target = "customerEmail", source = "customer.email")
     public abstract ComplaintVTO toVTO(Complaint entity);
 
-    @Mapping(target = "complaintId", source = "id")
-    public abstract ComplaintEventData toCreatedEvent(Complaint entity);
-
-    public abstract ComplaintEventData toUpdatedEvent(Complaint entity);
-
+    @Mapping(target = "complaints", source = "content")
+    @Mapping(target = "currentPage", source = "number")
+    @Mapping(target = "pageSize", source = "size")
+    @Mapping(target = "hasNext", expression = "java(page.hasNext())")
+    @Mapping(target = "hasPrevious", expression = "java(page.hasPrevious())")
     public abstract ComplaintListVTO toListVTO(Page<Complaint> page);
 
-    public ResponseGenerationRequestDTO toResponseGenerationRequestDTO(ComplaintAiAnalysiEvent event) {
-        ResponseGenerationRequestDTO dto =  ResponseGenerationRequestDTO.builder()
-        .tone(ResponseGenerationRequestDTO.ToneEnum.PROFESSIONAL)
-        .includeCompensation(false)
-        .customInstructions(null).build();
-        return dto;
-    }
+    @Mapping(target = "role", ignore = true)
+    public abstract User toEntity(RegisterRequest request);
 }
 
 

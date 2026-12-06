@@ -2,10 +2,10 @@ package com.ecommerce.complaints.service;
 
 import com.ecommerce.complaints.config.aspect.annotation.LogClass;
 import com.ecommerce.complaints.exception.BusinessException;
-import com.ecommerce.complaints.messaging.api.RabbitMQEventPublisher;
 import com.ecommerce.complaints.model.dto.ComplaintSearchRequest;
 import com.ecommerce.complaints.model.entity.Complaint;
 import com.ecommerce.complaints.model.entity.User;
+import com.ecommerce.complaints.model.enums.ComplaintStatus;
 import com.ecommerce.complaints.model.generate.*;
 import com.ecommerce.complaints.repository.api.ComplaintRepository;
 import com.ecommerce.complaints.repository.api.UserRepository;
@@ -19,7 +19,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import static com.ecommerce.complaints.messaging.event.ComplaintEvent.*;
+import java.util.List;
+
 import static com.ecommerce.complaints.model.error.ComplaintErrors.*;
 import static com.ecommerce.complaints.model.error.UserErrors.INVALID_CREDENTIALS;
 
@@ -31,7 +32,6 @@ public class ComplaintServiceImpl implements ComplaintService {
 
     private final ComplaintRepository complaintRepository;
     private final ComplaintMapper complaintMapper;
-    private final RabbitMQEventPublisher eventPublisher;
     private final UserRepository userRepository;
 
 
@@ -42,15 +42,14 @@ public class ComplaintServiceImpl implements ComplaintService {
         if (authentication == null || !authentication.isAuthenticated()) {
             throw new BusinessException(INVALID_CREDENTIALS);
         }
-        User user =  userRepository.findByEmail(authentication.getName()).orElseThrow(() -> new BusinessException(INVALID_CREDENTIALS));
+        User user = userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new BusinessException(INVALID_CREDENTIALS));
         validateComplaintCreation(complaintCreateDTO);
         Complaint complaint = complaintMapper.toEntity(complaintCreateDTO);
         complaint.setCustomer(user);
         complaint.setCustomerName(user.getName());
         complaint.setCustomerEmail(user.getEmail());
         Complaint savedComplaint = complaintRepository.save(complaint);
-
-        eventPublisher.publishEvent(COMPLAINT_CREATED, complaintMapper.toCreatedEvent(savedComplaint));
         return complaintMapper.toVTO(savedComplaint);
     }
 
@@ -74,16 +73,27 @@ public class ComplaintServiceImpl implements ComplaintService {
             existing.setDescription(dto.getDescription().trim());
         }
         Complaint updated = complaintRepository.update(existing);
-
-        eventPublisher.publishEvent(COMPLAINT_UPDATED, complaintMapper.toUpdatedEvent(updated));
         return complaintMapper.toVTO(updated);
     }
+
+    @Override
+    @Transactional
+    public ComplaintVTO updateComplaintStatus(Long id, ComplaintStatus status) {
+        if (status == null) {
+            throw new BusinessException(MISSING_REQUIRED_FIELD);
+        }
+        Complaint existing = complaintRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(COMPLAINT_NOT_FOUND, id));
+        existing.setStatus(status);
+        Complaint updated = complaintRepository.update(existing);
+        return complaintMapper.toVTO(updated);
+    }
+
     @Override
     @Transactional
     public void deleteComplaint(Long id) {
         complaintRepository.findById(id).orElseThrow(() -> new BusinessException(COMPLAINT_NOT_FOUND, id));
         complaintRepository.delete(id);
-        eventPublisher.publishEvent(COMPLAINT_DELETED, id);
     }
 
     @Override
@@ -96,6 +106,19 @@ public class ComplaintServiceImpl implements ComplaintService {
                 pageable
         );
         return complaintMapper.toListVTO(result);
+    }
+
+    @Override
+    public List<ComplaintVTO> getCustomerComplaintHistory(Long complaintId) {
+        Complaint current = complaintRepository.findById(complaintId).orElse(null);
+        if (current == null || current.getCustomer() == null) {
+            return List.of();
+        }
+        return complaintRepository
+                .findRecentByCustomerIdExcluding(current.getCustomer().getId(), complaintId)
+                .stream()
+                .map(complaintMapper::toVTO)
+                .toList();
     }
 
 

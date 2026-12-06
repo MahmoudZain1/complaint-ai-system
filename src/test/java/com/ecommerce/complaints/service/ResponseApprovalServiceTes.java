@@ -46,15 +46,21 @@ public class ResponseApprovalServiceTes {
     private ResponseApprovalService responseApprovalService;
 
     @Test
-    void processGeneratedResponse_shouldAutoApprove_whenConfidenceIsHighAndPriorityIsLow() {
+    void autoApproveAndSend_shouldApproveAndEmailCustomer_whenEligible() {
         Complaint lowPriorityComplaint = TestDataFactory.createSampleComplaint();
         lowPriorityComplaint.setPriority(Priority.LOW);
 
         ComplaintResponse response = new ComplaintResponse();
+        response.setId(10L);
         response.setComplaint(lowPriorityComplaint);
         response.setConfidenceScore(0.90);
         response.setGeneratedResponse("This is a sample generated response.");
-        responseApprovalService.processGeneratedResponse(response);
+        when(responseRepository.findById(10L)).thenReturn(Optional.of(response));
+        when(responseRepository.save(any())).thenReturn(response);
+
+        assertThat(responseApprovalService.shouldAutoApprove(Priority.LOW, 0.90)).isTrue();
+        responseApprovalService.autoApproveAndSend(10L);
+
         verify(responseRepository).save(captor.capture());
         ComplaintResponse savedResponse = captor.getValue();
 
@@ -67,13 +73,18 @@ public class ResponseApprovalServiceTes {
 
 
     @Test
-    void processGeneratedResponse_shouldSetToPending_whenConfidenceIsLow() {
+    void markPendingReviewAndNotify_shouldSetToPending_whenConfidenceIsLow() {
         Complaint complaint = TestDataFactory.createSampleComplaint();
 
         ComplaintResponse response = new ComplaintResponse();
+        response.setId(20L);
         response.setComplaint(complaint);
         response.setConfidenceScore(0.50);
-        responseApprovalService.processGeneratedResponse(response);
+        when(responseRepository.findById(20L)).thenReturn(Optional.of(response));
+
+        assertThat(responseApprovalService.shouldAutoApprove(complaint.getPriority(), 0.50)).isFalse();
+        responseApprovalService.markPendingReviewAndNotify(20L);
+
         verify(responseRepository).save(captor.capture());
         ComplaintResponse savedResponse = captor.getValue();
         assertThat(savedResponse.getStatus()).isEqualTo(ResponseStatus.PENDING_APPROVAL);
@@ -86,16 +97,16 @@ public class ResponseApprovalServiceTes {
 
     @Test
     void reviewResponse_shouldHandleApproval_correctly() {
-           User manager = TestDataFactory.createSampleManager();
-           ComplaintResponse pendingResponse = TestDataFactory.createSamplePendingResponse();
+        User manager = TestDataFactory.createSampleManager();
+        ComplaintResponse pendingResponse = TestDataFactory.createSamplePendingResponse();
 
-           ResponseApprovalDTO approvalDTO = ResponseApprovalDTO.builder()
+        ResponseApprovalDTO approvalDTO = ResponseApprovalDTO.builder()
                 .responseId(pendingResponse.getId())
                 .action(ResponseApprovalDTO.ActionEnum.APPROVE)
                 .build();
 
-            when(responseRepository.findById(pendingResponse.getId())).thenReturn(Optional.of(pendingResponse));
-            MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class);
+        when(responseRepository.findById(pendingResponse.getId())).thenReturn(Optional.of(pendingResponse));
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
             Authentication auth = mock(Authentication.class);
             SecurityContext securityContext = mock(SecurityContext.class);
             mockedContext.when(SecurityContextHolder::getContext).thenReturn(securityContext);
@@ -106,7 +117,6 @@ public class ResponseApprovalServiceTes {
 
             responseApprovalService.reviewResponse(approvalDTO);
 
-
             verify(responseRepository).save(captor.capture());
             ComplaintResponse savedResponse = captor.getValue();
             assertThat(savedResponse.getStatus()).isEqualTo(ResponseStatus.SENT);
@@ -114,25 +124,23 @@ public class ResponseApprovalServiceTes {
             assertThat(savedResponse.getReviewedAt()).isNotNull();
 
             verify(emailService).sendComplaintResponse(anyString(), anyString(), anyString());
-
-
+        }
     }
 
     @Test
     @SneakyThrows
-    void reviewResponse_shouldHandleRejection_correctly(){
-
+    void reviewResponse_shouldHandleRejection_correctly() {
         User manager = TestDataFactory.createSampleManager();
         ComplaintResponse pendingResponse = TestDataFactory.createSamplePendingResponse();
-        final String Reson = "Response is not detailed enough.";
+        final String reason = "Response is not detailed enough.";
 
         ResponseApprovalDTO rejectionDTO = ResponseApprovalDTO.builder()
                 .responseId(pendingResponse.getId())
                 .action(ResponseApprovalDTO.ActionEnum.REJECT)
-                .rejectionReason(Reson)
+                .rejectionReason(reason)
                 .build();
         when(responseRepository.findById(pendingResponse.getId())).thenReturn(Optional.of(pendingResponse));
-            MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class);
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
             Authentication auth = mock(Authentication.class);
             SecurityContext securityContext = mock(SecurityContext.class);
 
@@ -148,11 +156,12 @@ public class ResponseApprovalServiceTes {
             ComplaintResponse savedResponse = captor.getValue();
 
             assertThat(savedResponse.getStatus()).isEqualTo(ResponseStatus.REJECTED);
-            assertThat(savedResponse.getRejectionReason()).isEqualTo(Reson);
+            assertThat(savedResponse.getRejectionReason()).isEqualTo(reason);
             assertThat(savedResponse.getReviewedBy()).isEqualTo(manager);
             assertThat(savedResponse.getReviewedAt()).isNotNull();
 
             verify(emailService, never()).sendComplaintResponse(anyString(), anyString(), anyString());
+        }
     }
 }
 

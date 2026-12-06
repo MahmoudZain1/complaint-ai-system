@@ -1,5 +1,6 @@
 package com.ecommerce.complaints.controller;
 
+import com.ecommerce.complaints.ai.workflow.ComplaintWorkflowService;
 import com.ecommerce.complaints.controller.api.ComplaintsApi;
 import com.ecommerce.complaints.model.dto.ComplaintSearchRequest;
 import com.ecommerce.complaints.model.enums.ComplaintCategory;
@@ -19,10 +20,12 @@ public class ComplaintsApiImpl implements ComplaintsApi {
 
 
     private final ComplaintService complaintService;
+    private final ComplaintWorkflowService complaintWorkflowService;
 
     @Override
     public ResponseEntity<ComplaintVTO> createComplaint(ComplaintCreateDTO dto) {
         ComplaintVTO created = complaintService.createComplaint(dto);
+        complaintWorkflowService.startWorkflow(created.getId());
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
@@ -41,7 +44,8 @@ public class ComplaintsApiImpl implements ComplaintsApi {
 
     @Override
     public ResponseEntity<ComplaintVTO> updateComplaintStatus(Long id, UpdateComplaintStatusRequest updateComplaintStatusRequest) {
-        return null;
+        ComplaintVTO updated = complaintService.updateComplaintStatus(id, updateComplaintStatusRequest.getStatus());
+        return ResponseEntity.ok(updated);
     }
 
     @Override

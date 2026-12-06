@@ -2,7 +2,7 @@ package com.ecommerce.complaints.service;
 
 import com.ecommerce.complaints.common.TestDataFactory;
 import com.ecommerce.complaints.exception.BusinessException;
-import com.ecommerce.complaints.messaging.api.RabbitMQEventPublisher;
+import com.ecommerce.complaints.ai.workflow.ComplaintWorkflowService;
 import com.ecommerce.complaints.model.dto.ComplaintSearchRequest;
 import com.ecommerce.complaints.model.entity.Complaint;
 import com.ecommerce.complaints.model.entity.User;
@@ -37,7 +37,6 @@ public class ComplaintServiceImplTest {
 
     @Mock private ComplaintRepository complaintRepository;
     @Mock private ComplaintMapper complaintMapper;
-    @Mock private RabbitMQEventPublisher eventPublisher;
     @Mock private UserRepository userRepository;
     @Mock private SecurityContext securityContext;
     @Mock private Authentication authentication;
@@ -59,7 +58,7 @@ public class ComplaintServiceImplTest {
         Complaint complaintToSave = new Complaint();
         Complaint savedComplaint = TestDataFactory.createSampleComplaint();
 
-        MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class);
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
             mockedContext.when(SecurityContextHolder::getContext).thenReturn(securityContext);
             when(securityContext.getAuthentication()).thenReturn(authentication);
             when(authentication.isAuthenticated()).thenReturn(true);
@@ -69,15 +68,13 @@ public class ComplaintServiceImplTest {
             when(complaintMapper.toEntity(createDTO)).thenReturn(complaintToSave);
             when(complaintRepository.save(complaintToSave)).thenReturn(savedComplaint);
 
-
             complaintService.createComplaint(createDTO);
 
             verify(complaintRepository).save(complaintCaptor.capture());
             Complaint capturedComplaint = complaintCaptor.getValue();
             assertThat(capturedComplaint.getCustomer()).isEqualTo(sampleUser);
             assertThat(capturedComplaint.getCustomerName()).isEqualTo(sampleUser.getName());
-
-            verify(eventPublisher).publishEvent(any(), any());
+        }
 
     }
 

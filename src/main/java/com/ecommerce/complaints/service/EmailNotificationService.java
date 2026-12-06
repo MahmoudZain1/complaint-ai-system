@@ -5,7 +5,7 @@ import com.ecommerce.complaints.model.entity.User;
 import com.ecommerce.complaints.model.enums.UserRole;
 import com.ecommerce.complaints.repository.api.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.mail.SimpleMailMessage;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
@@ -19,6 +19,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class EmailNotificationService {
 
     private final JavaMailSender mailSender;
@@ -40,8 +41,9 @@ public class EmailNotificationService {
             helper.setText(htmlContent, true);
 
             mailSender.send(message);
-    } catch (Exception e) {
-    }
+        } catch (Exception e) {
+            log.error("Failed to send complaint response email to {}", customerEmail, e);
+        }
     }
 
 
@@ -74,8 +76,8 @@ public class EmailNotificationService {
             helper.setText(htmlContent, true);
 
             mailSender.send(message);
-
         } catch (Exception e) {
+            log.error("Failed to send under-review email to {}", customerEmail, e);
         }
     }
 
@@ -94,8 +96,8 @@ public class EmailNotificationService {
             helper.setText(htmlContent, true);
 
             mailSender.send(message);
-
         } catch (MessagingException e) {
+            log.error("Failed to send pending-approval email to {} for complaint #{}", email, complaintId, e);
         }
     }
 
@@ -195,7 +197,7 @@ public class EmailNotificationService {
     }
 
     private String buildPendingApprovalEmail(String name, String subject, Long complaintId) {
-        String reviewUrl = "baseUrl" + "/api/responses/pending";
+        String reviewUrl = emailConfig.getBaseUrl() + "/complaints/responses/pending";
 
         return String.format("""
             <!DOCTYPE html>

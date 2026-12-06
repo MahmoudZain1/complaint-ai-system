@@ -10,7 +10,7 @@ import com.ecommerce.complaints.model.generate.LoginRequest;
 import com.ecommerce.complaints.model.generate.RegisterRequest;
 import com.ecommerce.complaints.repository.api.UserRepository;
 import com.ecommerce.complaints.service.jwt.JwtService;
-import com.ecommerce.complaints.service.mapper.UserMapper;
+import com.ecommerce.complaints.service.mapper.ComplaintMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,7 +34,7 @@ import static org.mockito.Mockito.when;
 public class AuthServiceImplTest {
 
     @Mock private UserRepository userRepository;
-    @Mock private UserMapper userMapper;
+    @Mock private ComplaintMapper complaintMapper;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private JwtService jwtService;
 
@@ -52,7 +52,7 @@ public class AuthServiceImplTest {
         RegisterRequest request = TestDataFactory.createSampleRegisterRequest();
         when(userRepository.existsByEmail(request.getEmail())).thenReturn(false);
         User mappedUser = new User();
-        when(userMapper.toEntity(request)).thenReturn(mappedUser);
+        when(complaintMapper.toEntity(request)).thenReturn(mappedUser);
         when(passwordEncoder.encode(request.getPassword())).thenReturn("password");
         authService.register(request);
         verify(userRepository, times(1)).save(userArgumentCaptor.capture());
